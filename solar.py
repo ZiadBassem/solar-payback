@@ -1,4 +1,5 @@
 import requests
+import math
 
 # Egyptian household electricity tariff, effective August 2026 bills.
 # Derived from EgyptERA's Aug 2024 schedule + the official 12% increase
@@ -38,6 +39,9 @@ PANEL_EFFICIENCY = 0.20       # typical commercial modules
 PERFORMANCE_RATIO = 0.78      # heat and dust losses in Cairo
 DAYS_IN_MONTH = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
 
+MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN",
+          "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"]
+
 # Extract paramter data from NASA for SOLAR information
 def get_monthly_irradiance(lat, lon):
     url = "https://power.larc.nasa.gov/api/temporal/climatology/point"
@@ -53,8 +57,6 @@ def get_monthly_irradiance(lat, lon):
     data = response.json()
     # Extract the monthly solar energy hitting ground
     values = data["properties"]["parameter"]["ALLSKY_SFC_SW_DWN"]
-    MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN",
-          "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"]
     monthly = []
     for month in MONTHS:
         monthly.append(values[month])
@@ -69,7 +71,7 @@ def monthly_production(irradiance, roof_area):
         production.append(kwh)
     return production
 
-# Using The EGP Tariff System, Caluclate EGP consumtpion from Kwh
+# Using The EGP Tariff System, Calculate Fee first
 def service_fee(kwh):
     for limit, fee in SERVICE_FEES:
         if kwh <= limit:
@@ -93,8 +95,28 @@ def monthly_bill(kwh):
     else:
         energy = kwh * TIER_7_PRICE
     return energy + service_fee(kwh)
+# reverse from EGP to Kwh
+def bill_to_kwh(bill):
+    kwh = 0
+    while monthly_bill(kwh + 1) <= bill:
+        kwh += 1
+    return kwh
+# Seasonal consumption curve with help from Claude
+def monthly_consumption(summer_kwh, winter_kwh):
+    """Estimate 12 months of consumption (Jan–Dec) from a summer and a winter reading.
+
+    Winter value in January, summer value in July, blended in between.
+    The squared cosine keeps winter flat and the summer peak sharp,
+    which errs on the low side (conservative).
+    """
+    consumption = []
+    for month in range(12):
+        weight = ((1 - math.cos(2 * math.pi * month / 12)) / 2) ** 2
+        consumption.append(winter_kwh + (summer_kwh - winter_kwh) * weight)
+    return consumption
 
 
 if __name__ == "__main__":
-    irradiance = get_monthly_irradiance(30.04, 31.24)
-    print(monthly_bill(700))
+    curve = monthly_consumption(600, 200)
+    for name, kwh in zip(MONTHS, curve):
+        print(name, round(kwh))
