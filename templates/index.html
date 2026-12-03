@@ -76,6 +76,36 @@
                         <div class="figure-value">{{ "{:,.0f}".format(best.lifetime_profit) }} EGP</div>
                     </div>
                 </div>
+
+                <h2 class="h5 mb-3">Your bills with {{ "%.1f"|format(best.kw) }} kW</h2>
+                <div class="table-responsive mb-5">
+                    <table class="table options-table align-middle">
+                        <thead>
+                            <tr>
+                                <th>Month</th>
+                                <th class="text-end">Today</th>
+                                <th class="text-end">With solar</th>
+                                <th class="text-end">You save</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for name, month in [("July", summer), ("January", winter)] %}
+                                <tr>
+                                    <td>{{ name }}</td>
+                                    <td class="text-end">
+                                        {{ "{:,.0f}".format(month.bill_before) }} EGP
+                                        <span class="fine-print">({{ "%.0f"|format(month.kwh_before) }} kWh)</span>
+                                    </td>
+                                    <td class="text-end">
+                                        <strong>{{ "{:,.0f}".format(month.bill_after) }} EGP</strong>
+                                        <span class="fine-print">({{ "%.0f"|format(month.kwh_after) }} kWh)</span>
+                                    </td>
+                                    <td class="text-end">{{ "{:,.0f}".format(month.bill_before - month.bill_after) }} EGP</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
             {% else %}
                 <div class="notice mb-4">No system size pays for itself within 25 years at this price.</div>
             {% endif %}

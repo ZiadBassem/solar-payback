@@ -3,7 +3,7 @@
 import sqlite3
 
 import requests
-from flask import Flask
+from flask import Flask, render_template, request
 
 import solar
 
@@ -65,3 +65,70 @@ def get_irradiance(city):
     db.commit()
     db.close()
     return monthly
+
+
+def read_number(name):
+    """The form field `name` as a float, or None if it isn't a number."""
+    try:
+        return float(request.form.get(name, ""))
+    except ValueError:
+        return None
+
+
+@app.route("/", methods=["GET", "POST"])
+def index():
+    """Show the form; on submit, size the system and show the options."""
+    cities = sorted(solar.CITIES)
+    if request.method == "GET":
+        return render_template("index.html", cities=cities, form={})
+
+    form = request.form
+    city = form.get("city")
+    summer_bill = read_number("summer_bill")
+    winter_bill = read_number("winter_bill")
+    roof_area = read_number("roof_area")
+    cost_per_kw = read_number("cost_per_kw")
+
+    error = None
+    if city not in solar.CITIES:
+        error = "Choose a city from the list."
+    elif summer_bill is None or winter_bill is None or summer_bill < 0 or winter_bill < 0:
+        error = "Enter both bills in EGP."
+    elif roof_area is None or roof_area <= 0:
+        error = "Enter the roof area in square metres."
+    elif cost_per_kw is None or cost_per_kw <= 0:
+        error = "Enter the installed price per kW in EGP."
+    if error:
+        return render_template("index.html", cities=cities, form=form, error=error), 400
+
+    try:
+        irradiance = get_irradiance(city)
+    except (requests.RequestException, ValueError):
+        error = "Couldn't get sunlight data for that city right now. Try again later."
+        return render_template("index.html", cities=cities, form=form, error=error), 503
+
+    summer_kwh = solar.bill_to_kwh(summer_bill)
+    winter_kwh = solar.bill_to_kwh(winter_bill)
+    consumption = solar.monthly_consumption(summer_kwh, winter_kwh)
+    options = solar.size_options(consumption, irradiance, roof_area, cost_per_kw)
+    best = solar.recommended_option(options)
+
+    # Bills before and after, first year, for the recommended size
+    summer = winter = None
+    if best:
+        bills = solar.monthly_bills(consumption, solar.monthly_production(irradiance, best["kw"]))
+        summer = bills[6]   # July
+        winter = bills[0]   # January
+
+    return render_template(
+        "index.html",
+        cities=cities,
+        form=form,
+        summer_kwh=summer_kwh,
+        winter_kwh=winter_kwh,
+        roof_kw=solar.roof_capacity_kw(roof_area),
+        options=options,
+        best=best,
+        summer=summer,
+        winter=winter,
+    )

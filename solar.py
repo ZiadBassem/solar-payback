@@ -260,15 +260,28 @@ def no_excess_size_kw(consumption, irradiance, roof_area):
     return min(min(limits), roof_capacity_kw(roof_area))
 
 
-def yearly_savings(consumption, production):
-    """EGP saved over a year: bills without solar minus bills with solar.
+def monthly_bills(consumption, production):
+    """Each month's kWh and bill, without solar and with solar.
 
     Production above a month's consumption earns nothing (no net metering in v1).
     """
-    total = 0
+    months = []
     for use, made in zip(consumption, production):
         grid_use = max(0, use - made)
-        total += monthly_bill(use) - monthly_bill(grid_use)
+        months.append({
+            "kwh_before": use,
+            "kwh_after": grid_use,
+            "bill_before": monthly_bill(use),
+            "bill_after": monthly_bill(grid_use),
+        })
+    return months
+
+
+def yearly_savings(consumption, production):
+    """EGP saved over a year: bills without solar minus bills with solar."""
+    total = 0
+    for month in monthly_bills(consumption, production):
+        total += month["bill_before"] - month["bill_after"]
     return total
 
 
