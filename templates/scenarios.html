@@ -1,0 +1,53 @@
+{% extends "layout.html" %}
+
+{% block title %}My scenarios{% endblock %}
+
+{% block main %}
+    <p class="section-label mb-2">Saved</p>
+    <h1 class="h3 mb-3">My scenarios</h1>
+    <p class="lead-text mb-4">Results are recalculated with today's tariff every time you open this page.</p>
+
+    {% if not saved %}
+        <div class="notice">No saved scenarios yet. Run the <a href="/">calculator</a> and save the result.</div>
+    {% else %}
+        <div class="table-responsive">
+            <table class="table options-table align-middle">
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>City</th>
+                        <th class="text-end">Summer / winter bill</th>
+                        <th class="text-end">Recommended</th>
+                        <th class="text-end">Pays back in</th>
+                        <th class="text-end">25-year profit</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in saved %}
+                        {% set s = item.scenario %}
+                        <tr>
+                            <td><a href="/scenarios/{{ s.id }}">{{ s.name }}</a></td>
+                            <td>{{ s.city }}</td>
+                            <td class="text-end">{{ "{:,.0f}".format(s.summer_bill) }} / {{ "{:,.0f}".format(s.winter_bill) }} EGP</td>
+                            {% if not item.available %}
+                                <td class="text-end fine-print" colspan="3">Sunlight data unavailable right now</td>
+                            {% elif item.best %}
+                                <td class="text-end">{{ "%.1f"|format(item.best.kw) }} kW</td>
+                                <td class="text-end">{{ "%.1f"|format(item.best.payback_years) }} years</td>
+                                <td class="text-end">{{ "{:,.0f}".format(item.best.lifetime_profit) }} EGP</td>
+                            {% else %}
+                                <td class="text-end fine-print" colspan="3">No size pays back</td>
+                            {% endif %}
+                            <td class="text-end">
+                                <form action="/scenarios/{{ s.id }}/delete" method="post" class="d-inline">
+                                    <button type="submit" class="btn-link-danger">Delete</button>
+                                </form>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+{% endblock %}

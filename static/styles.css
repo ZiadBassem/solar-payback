@@ -40,9 +40,26 @@ body {
     width: 0.8rem;
 }
 
-.brand-tagline {
-    color: var(--muted);
-    font-size: 0.85rem;
+.site-nav a {
+    color: var(--ink);
+    font-size: 0.9rem;
+    margin-left: 1.25rem;
+    text-decoration: none;
+}
+
+.site-nav a:hover {
+    color: var(--gold-dark);
+}
+
+a {
+    color: var(--gold-dark);
+}
+
+/* Login and register */
+
+.auth {
+    margin: 0 auto;
+    max-width: 26rem;
 }
 
 /* Headings and text */
@@ -204,4 +221,16 @@ h1 {
 .fine-print {
     color: var(--muted);
     font-size: 0.85rem;
+}
+
+.btn-link-danger {
+    background: none;
+    border: none;
+    color: #b42318;
+    font-size: 0.85rem;
+    padding: 0;
+}
+
+.btn-link-danger:hover {
+    text-decoration: underline;
 }

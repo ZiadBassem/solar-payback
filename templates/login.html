@@ -1,0 +1,27 @@
+{% extends "layout.html" %}
+
+{% block title %}Log in{% endblock %}
+
+{% block main %}
+    <div class="auth">
+        <p class="section-label mb-2">Account</p>
+        <h1 class="h3 mb-4">Log in</h1>
+
+        {% if error %}
+            <div class="notice notice-error mb-4">{{ error }}</div>
+        {% endif %}
+
+        <form action="/login" method="post" class="panel">
+            <div class="mb-3">
+                <label for="username" class="form-label">Username</label>
+                <input id="username" name="username" class="form-control" value="{{ username }}" autocomplete="username" autofocus required>
+            </div>
+            <div class="mb-4">
+                <label for="password" class="form-label">Password</label>
+                <input id="password" name="password" type="password" class="form-control" autocomplete="current-password" required>
+            </div>
+            <button type="submit" class="btn btn-gold w-100">Log in</button>
+        </form>
+        <p class="fine-print mt-3">No account yet? <a href="/register">Register</a></p>
+    </div>
+{% endblock %}

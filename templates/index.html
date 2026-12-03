@@ -144,6 +144,23 @@
                 Includes 0.5% yearly panel wear and one inverter replacement around year 12.
                 Electricity prices are held at today's tariff. Surplus power is not credited.
             </p>
+
+            {% if session.user_id %}
+                <form action="/save" method="post" class="panel row g-3 mx-0 mt-4">
+                    {% for field in ["city", "summer_bill", "winter_bill", "roof_area", "cost_per_kw"] %}
+                        <input type="hidden" name="{{ field }}" value="{{ form[field] }}">
+                    {% endfor %}
+                    <div class="col-md-8">
+                        <label for="name" class="form-label">Scenario name</label>
+                        <input id="name" name="name" maxlength="80" class="form-control" placeholder="e.g. Family flat, Nasr City" required>
+                    </div>
+                    <div class="col-md-4 d-flex align-items-end">
+                        <button type="submit" class="btn btn-gold w-100">Save scenario</button>
+                    </div>
+                </form>
+            {% else %}
+                <p class="fine-print mt-4"><a href="/login">Log in</a> or <a href="/register">register</a> to save this assessment.</p>
+            {% endif %}
         {% endif %}
     {% endif %}
 {% endblock %}

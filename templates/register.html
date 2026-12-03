@@ -1,0 +1,31 @@
+{% extends "layout.html" %}
+
+{% block title %}Register{% endblock %}
+
+{% block main %}
+    <div class="auth">
+        <p class="section-label mb-2">Account</p>
+        <h1 class="h3 mb-4">Create an account</h1>
+
+        {% if error %}
+            <div class="notice notice-error mb-4">{{ error }}</div>
+        {% endif %}
+
+        <form action="/register" method="post" class="panel">
+            <div class="mb-3">
+                <label for="username" class="form-label">Username</label>
+                <input id="username" name="username" class="form-control" value="{{ username }}" autocomplete="username" autofocus required>
+            </div>
+            <div class="mb-3">
+                <label for="password" class="form-label">Password (8 characters or more)</label>
+                <input id="password" name="password" type="password" minlength="8" class="form-control" autocomplete="new-password" required>
+            </div>
+            <div class="mb-4">
+                <label for="confirmation" class="form-label">Repeat password</label>
+                <input id="confirmation" name="confirmation" type="password" class="form-control" autocomplete="new-password" required>
+            </div>
+            <button type="submit" class="btn btn-gold w-100">Register</button>
+        </form>
+        <p class="fine-print mt-3">Already registered? <a href="/login">Log in</a></p>
+    </div>
+{% endblock %}

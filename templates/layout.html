@@ -13,13 +13,25 @@
 
     <body>
         <header class="site-header mb-5">
-            <div class="container d-flex justify-content-between align-items-center py-3">
+            <div class="container d-flex flex-wrap justify-content-between align-items-center gap-2 py-3">
                 <a class="brand" href="/"><span class="brand-mark"></span>Solar Payback</a>
-                <span class="brand-tagline d-none d-md-inline">Rooftop solar assessment for Egyptian homes</span>
+                <nav class="site-nav">
+                    <a href="/">Calculator</a>
+                    {% if session.user_id %}
+                        <a href="/scenarios">My scenarios</a>
+                        <a href="/logout">Log out ({{ session.username }})</a>
+                    {% else %}
+                        <a href="/login">Log in</a>
+                        <a href="/register">Register</a>
+                    {% endif %}
+                </nav>
             </div>
         </header>
 
         <main class="container pb-5">
+            {% for message in get_flashed_messages() %}
+                <div class="notice mb-4">{{ message }}</div>
+            {% endfor %}
             {% block main %}{% endblock %}
         </main>
     </body>
