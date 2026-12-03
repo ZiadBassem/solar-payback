@@ -1,6 +1,6 @@
 # Solar Payback
 
-#### Video Demo: <URL HERE>
+#### Video Demo: https://youtu.be/Hf-Obcftmlo
 
 #### Description:
 
@@ -38,7 +38,7 @@ Asking for twelve readings is a lot on a first visit, and many homes use prepaid
 
 For each size in 0.5 kW steps up to the roof's capacity, the engine calculates the bill with and without solar for every month of every year of the panels' life. Panels lose 0.5% of their output each year, and the inverter is replaced once, around year 12, at about 20% of the installed price. Production above a month's consumption earns nothing, because v1 does not model net metering. The loop stops as soon as a bigger system saves nothing extra.
 
-Choosing which size to recommend was the hardest design decision. The size with the most 25-year profit is often one where the last extra panels barely earn back what they cost: in my Cairo test case, going from 2.5 to 3.0 kW meant paying 10,000 EGP more to get roughly 10,800 back spread over 25 years, which loses money once you account for inflation. So the recommendation starts from the smallest size that pays for itself and only moves up when the extra panels earn back their own extra cost within 15 years (`MAX_EXTRA_PAYBACK`). I checked this against Egypt's current inflation, interest rates and electricity-subsidy plans, and the rule picks the same size that makes the most money in today's pounds under a realistic middle scenario. The full table is always shown, so the customer can still choose a bigger system knowingly.
+Choosing which size to recommend was the hardest design decision. The size with the most 25-year profit is often one where the last extra panels barely earn back what they cost. In my Cairo test case, 2.5 kW makes the most profit on paper, but going from 2.0 to 2.5 kW means paying 10,000 EGP more for panels that need almost 18 years to earn that money back, and once you account for inflation they lose money. So the recommendation starts from the smallest size that pays for itself and only moves up when the extra panels earn back their own extra cost within 15 years (`MAX_EXTRA_PAYBACK`). I checked this against Egypt's current inflation, interest rates and electricity-subsidy plans, and the rule picks the same size that makes the most money in today's pounds under a realistic middle scenario. The full table is always shown, so the customer can still choose a bigger system knowingly.
 
 ## Files
 
