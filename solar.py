@@ -65,6 +65,47 @@ MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN",
 NASA_URL = "https://power.larc.nasa.gov/api/temporal/climatology/point"
 NASA_FILL_VALUE = -999        # NASA's code for "no data"
 
+# Cities offered in the form: (latitude, longitude). NASA's grid cells are
+# about 50 km across, so two decimals is more precision than the data has.
+# City coordinates compiled with help from Claude
+CITIES = {
+    # Greater Cairo
+    "Cairo": (30.04, 31.24),
+    "Giza": (30.01, 31.21),
+    "New Cairo": (30.03, 31.47),
+    "6th of October": (29.94, 30.93),
+    "Sheikh Zayed": (30.04, 30.98),
+    # Delta and canal
+    "Alexandria": (31.20, 29.92),
+    "Damanhur": (31.03, 30.47),
+    "Kafr El Sheikh": (31.11, 30.94),
+    "Tanta": (30.79, 31.00),
+    "Shebin El Kom": (30.55, 31.01),
+    "Benha": (30.47, 31.18),
+    "Mansoura": (31.04, 31.38),
+    "Zagazig": (30.59, 31.50),
+    "Damietta": (31.42, 31.81),
+    "Port Said": (31.26, 32.30),
+    "Ismailia": (30.60, 32.27),
+    "Suez": (29.97, 32.53),
+    # Upper Egypt
+    "Faiyum": (29.31, 30.84),
+    "Beni Suef": (29.07, 31.10),
+    "Minya": (28.11, 30.74),
+    "Asyut": (27.18, 31.18),
+    "Sohag": (26.56, 31.69),
+    "Qena": (26.16, 32.72),
+    "Luxor": (25.69, 32.64),
+    "Aswan": (24.09, 32.90),
+    # Coasts, Sinai and desert
+    "Marsa Matruh": (31.35, 27.24),
+    "Hurghada": (27.26, 33.81),
+    "Arish": (31.13, 33.80),
+    "El Tor": (28.24, 33.62),
+    "Sharm El Sheikh": (27.92, 34.33),
+    "Kharga": (25.44, 30.55),
+}
+
 
 # ---------------------------------------------------------------------------
 # Money assumptions (defaults; installers will override cost later)
@@ -364,4 +405,5 @@ def _run_tests(irradiance):
 
 
 if __name__ == "__main__":
-    _run_tests(get_monthly_irradiance(30.04, 31.24))
+    lat, lon = CITIES["Cairo"]
+    _run_tests(get_monthly_irradiance(lat, lon))
