@@ -1,0 +1,119 @@
+{% extends "layout.html" %}
+
+{% block title %}Calculator{% endblock %}
+
+{% block main %}
+    <p class="section-label mb-2">Solar assessment</p>
+    <h1 class="h2 mb-3">Is rooftop solar worth it for your home?</h1>
+    <p class="lead-text mb-4">
+        Enter one summer and one winter electricity bill. We estimate your consumption
+        for the year, size the system for your roof, and show when it pays for itself.
+    </p>
+
+    {% if error %}
+        <div class="notice notice-error mb-4">{{ error }}</div>
+    {% endif %}
+
+    <form action="/" method="post" class="panel row g-3 mx-0 mb-5">
+        <div class="col-md-4">
+            <label for="city" class="form-label">City</label>
+            <select id="city" name="city" class="form-select" required>
+                <option value="" disabled {% if not form.city %}selected{% endif %}>Choose a city</option>
+                {% for city in cities %}
+                    <option value="{{ city }}" {% if form.city == city %}selected{% endif %}>{{ city }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-4">
+            <label for="summer_bill" class="form-label">Summer bill (EGP / month)</label>
+            <input id="summer_bill" name="summer_bill" type="number" min="0" step="any" class="form-control" value="{{ form.summer_bill }}" required>
+        </div>
+        <div class="col-md-4">
+            <label for="winter_bill" class="form-label">Winter bill (EGP / month)</label>
+            <input id="winter_bill" name="winter_bill" type="number" min="0" step="any" class="form-control" value="{{ form.winter_bill }}" required>
+        </div>
+        <div class="col-md-4">
+            <label for="roof_area" class="form-label">Roof area (m²)</label>
+            <input id="roof_area" name="roof_area" type="number" min="1" step="any" class="form-control" value="{{ form.roof_area }}" required>
+        </div>
+        <div class="col-md-4">
+            <label for="cost_per_kw" class="form-label">Installed price (EGP / kW)</label>
+            <input id="cost_per_kw" name="cost_per_kw" type="number" min="1" step="any" class="form-control" value="{{ form.cost_per_kw or 20000 }}" required>
+        </div>
+        <div class="col-md-4 d-flex align-items-end">
+            <button type="submit" class="btn btn-gold w-100">Calculate</button>
+        </div>
+    </form>
+
+    {% if options is defined %}
+        <p class="section-label mb-2">Results</p>
+        <p class="mb-4">
+            Your bills correspond to about <strong>{{ summer_kwh }} kWh</strong> a month in summer
+            and <strong>{{ winter_kwh }} kWh</strong> in winter.
+            Your roof can hold up to <strong>{{ "%.1f"|format(roof_kw) }} kW</strong> of panels.
+        </p>
+
+        {% if not options %}
+            <div class="notice mb-4">Your roof or your consumption is too small for even the smallest system to save money.</div>
+        {% else %}
+            {% if best %}
+                <h2 class="h5 mb-3">Recommended system</h2>
+                <div class="figures row g-0 mx-0 mb-5">
+                    <div class="figure col-md-3">
+                        <div class="figure-label">System size</div>
+                        <div class="figure-value">{{ "%.1f"|format(best.kw) }} kW</div>
+                    </div>
+                    <div class="figure col-md-3">
+                        <div class="figure-label">Upfront cost</div>
+                        <div class="figure-value">{{ "{:,.0f}".format(best.cost) }} EGP</div>
+                    </div>
+                    <div class="figure col-md-3">
+                        <div class="figure-label">Pays back in</div>
+                        <div class="figure-value">{{ "%.1f"|format(best.payback_years) }} years</div>
+                    </div>
+                    <div class="figure col-md-3">
+                        <div class="figure-label">25-year profit</div>
+                        <div class="figure-value">{{ "{:,.0f}".format(best.lifetime_profit) }} EGP</div>
+                    </div>
+                </div>
+            {% else %}
+                <div class="notice mb-4">No system size pays for itself within 25 years at this price.</div>
+            {% endif %}
+
+            <h2 class="h5 mb-3">All sizes compared</h2>
+            <div class="table-responsive">
+                <table class="table options-table align-middle">
+                    <thead>
+                        <tr>
+                            <th>Size</th>
+                            <th class="text-end">Cost (EGP)</th>
+                            <th class="text-end">Saves in year 1</th>
+                            <th class="text-end">Pays back in</th>
+                            <th class="text-end">25-year profit</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for option in options %}
+                            <tr {% if option is sameas best %}class="recommended"{% endif %}>
+                                <td>
+                                    {{ "%.1f"|format(option.kw) }} kW
+                                    {% if option is sameas best %}<span class="tag">Recommended</span>{% endif %}
+                                </td>
+                                <td class="text-end">{{ "{:,.0f}".format(option.cost) }}</td>
+                                <td class="text-end">{{ "{:,.0f}".format(option.first_year_savings) }}</td>
+                                <td class="text-end">
+                                    {% if option.payback_years %}{{ "%.1f"|format(option.payback_years) }} years{% else %}Never{% endif %}
+                                </td>
+                                <td class="text-end">{{ "{:,.0f}".format(option.lifetime_profit) }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <p class="fine-print mt-3">
+                Includes 0.5% yearly panel wear and one inverter replacement around year 12.
+                Electricity prices are held at today's tariff. Surplus power is not credited.
+            </p>
+        {% endif %}
+    {% endif %}
+{% endblock %}

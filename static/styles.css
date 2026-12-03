@@ -1,0 +1,207 @@
+/* Solar Payback: white and gold, on top of Bootstrap */
+
+:root {
+    --gold: #b08d2b;
+    --gold-dark: #8c6f1f;
+    --gold-tint: #faf5e8;
+    --ink: #1d2126;
+    --muted: #6b7280;
+    --line: #e5e7eb;
+}
+
+body {
+    background-color: #ffffff;
+    color: var(--ink);
+    font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+/* Header */
+
+.site-header {
+    border-top: 4px solid var(--gold);
+    border-bottom: 1px solid var(--line);
+    background-color: #ffffff;
+}
+
+.brand {
+    color: var(--ink);
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-decoration: none;
+    text-transform: uppercase;
+    font-size: 0.95rem;
+}
+
+.brand-mark {
+    background-color: var(--gold);
+    display: inline-block;
+    height: 0.8rem;
+    margin-right: 0.6rem;
+    width: 0.8rem;
+}
+
+.brand-tagline {
+    color: var(--muted);
+    font-size: 0.85rem;
+}
+
+/* Headings and text */
+
+h1 {
+    font-weight: 700;
+    letter-spacing: -0.01em;
+}
+
+.lead-text {
+    color: var(--muted);
+    max-width: 46rem;
+}
+
+.section-label {
+    color: var(--gold-dark);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+}
+
+/* Form */
+
+.panel {
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 1.75rem;
+}
+
+.form-label {
+    color: var(--muted);
+    font-size: 0.8rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.form-control,
+.form-select {
+    border-color: var(--line);
+    border-radius: 4px;
+}
+
+.form-control:focus,
+.form-select:focus {
+    border-color: var(--gold);
+    box-shadow: 0 0 0 0.2rem rgba(176, 141, 43, 0.15);
+}
+
+.btn-gold {
+    background-color: var(--gold);
+    border: none;
+    border-radius: 4px;
+    color: #ffffff;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    padding: 0.6rem 1rem;
+}
+
+.btn-gold:hover,
+.btn-gold:focus {
+    background-color: var(--gold-dark);
+    color: #ffffff;
+}
+
+/* Messages */
+
+.notice {
+    border-left: 4px solid var(--gold);
+    background-color: var(--gold-tint);
+    padding: 0.9rem 1.1rem;
+}
+
+.notice-error {
+    border-left-color: #b42318;
+    background-color: #fef3f2;
+    color: #7a271a;
+}
+
+/* Recommendation figures */
+
+.figures {
+    border: 1px solid var(--line);
+    border-top: 3px solid var(--gold);
+    border-radius: 6px;
+}
+
+.figure {
+    padding: 1.25rem 1.5rem;
+}
+
+.figure + .figure {
+    border-left: 1px solid var(--line);
+}
+
+.figure-label {
+    color: var(--muted);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.figure-value {
+    font-size: 1.6rem;
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+}
+
+@media (max-width: 767px) {
+    .figure + .figure {
+        border-left: none;
+        border-top: 1px solid var(--line);
+    }
+}
+
+/* Options table */
+
+.options-table {
+    font-variant-numeric: tabular-nums;
+}
+
+.options-table th,
+.options-table td {
+    white-space: nowrap;
+}
+
+.options-table thead th {
+    border-bottom: 2px solid var(--ink);
+    color: var(--muted);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.options-table tr.recommended td {
+    background-color: var(--gold-tint);
+    font-weight: 600;
+}
+
+.options-table tr.recommended td:first-child {
+    box-shadow: inset 4px 0 0 var(--gold);
+}
+
+.tag {
+    border: 1px solid var(--gold);
+    border-radius: 3px;
+    color: var(--gold-dark);
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    margin-left: 0.5rem;
+    padding: 0.1rem 0.4rem;
+    text-transform: uppercase;
+}
+
+.fine-print {
+    color: var(--muted);
+    font-size: 0.85rem;
+}
