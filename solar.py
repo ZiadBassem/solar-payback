@@ -67,6 +67,19 @@ NASA_FILL_VALUE = -999        # NASA's code for "no data"
 
 
 # ---------------------------------------------------------------------------
+# Money assumptions (defaults; installers will override cost later)
+# ---------------------------------------------------------------------------
+
+COST_PER_KW = 20_000          # EGP, installed (panels, inverter, mounting, labour)
+PANEL_LIFE_YEARS = 25         # typical panel warranty
+INVERTER_LIFE_YEARS = 12      # string inverters last 10–15 years; Egypt's heat → low end
+INVERTER_SHARE = 0.20         # replacement inverter ≈ 20% of the installed price
+DEGRADATION = 0.005           # panels lose about 0.5% of output each year
+SIZE_STEP_KW = 0.5            # sizes offered: 0.5, 1.0, 1.5 ... kW
+MAX_EXTRA_PAYBACK = 15        # years: extra panels must earn back their own cost by then
+
+
+# ---------------------------------------------------------------------------
 # Sunlight
 # ---------------------------------------------------------------------------
 
@@ -219,6 +232,93 @@ def yearly_savings(consumption, production):
 
 
 # ---------------------------------------------------------------------------
+# Payback and size options
+# ---------------------------------------------------------------------------
+
+# Lifetime savings, payback and size search with help from Claude
+def savings_by_year(consumption, production):
+    """EGP saved in each year of the panels' life, as output degrades."""
+    savings = []
+    for year in range(PANEL_LIFE_YEARS):
+        factor = (1 - DEGRADATION) ** year
+        degraded = []
+        for made in production:
+            degraded.append(made * factor)
+        savings.append(yearly_savings(consumption, degraded))
+    return savings
+
+
+def payback_years(cost, savings):
+    """Years until total savings cover the cost, or None if they never do."""
+    saved = 0
+    for year, saving in enumerate(savings):
+        if saving > 0 and saved + saving >= cost:
+            return year + (cost - saved) / saving
+        saved += saving
+    return None
+
+
+def size_options(consumption, irradiance, roof_area, cost_per_kw=COST_PER_KW):
+    """Every size worth considering, from SIZE_STEP_KW up to the roof's limit.
+
+    Stops once a bigger system saves nothing more: from there on,
+    extra panels only add cost. `cost_per_kw` is the installer's price.
+    """
+    options = []
+    previous_savings = 0
+    steps = int(roof_capacity_kw(roof_area) / SIZE_STEP_KW)
+    for step in range(1, steps + 1):
+        kw = step * SIZE_STEP_KW
+        savings = savings_by_year(consumption, monthly_production(irradiance, kw))
+        if savings[0] <= previous_savings:
+            break
+        previous_savings = savings[0]
+
+        cost = kw * cost_per_kw
+        inverter_cost = cost * INVERTER_SHARE
+
+        # Money left each year after paying for the inverter replacement
+        net_savings = list(savings)
+        net_savings[INVERTER_LIFE_YEARS] -= inverter_cost
+
+        options.append({
+            "kw": kw,
+            "cost": cost,
+            "inverter_cost": inverter_cost,
+            "net_savings": net_savings,
+            "first_year_savings": savings[0],
+            "payback_years": payback_years(cost, net_savings),
+            "lifetime_profit": sum(net_savings) - cost,
+        })
+    return options
+
+
+def recommended_option(options):
+    """The size to recommend, or None if no size ever pays back.
+
+    Start from the smallest size that pays back, then move up only when
+    the extra panels earn back their own extra cost within MAX_EXTRA_PAYBACK
+    years. Stops us selling panels that barely beat leaving money in the bank.
+    """
+    best = None
+    for option in options:
+        if option["payback_years"] is None:
+            continue
+        if best is None:
+            best = option
+            continue
+
+        extra_cost = option["cost"] - best["cost"]
+        extra_savings = []
+        for bigger, smaller in zip(option["net_savings"], best["net_savings"]):
+            extra_savings.append(bigger - smaller)
+        extra_payback = payback_years(extra_cost, extra_savings)
+        if extra_payback is not None and extra_payback <= MAX_EXTRA_PAYBACK:
+            best = option
+    return best
+
+
+# ---------------------------------------------------------------------------
 # Self-test: python solar.py
 # ---------------------------------------------------------------------------
 
@@ -245,6 +345,22 @@ def _run_tests(irradiance):
     print("no-excess size:", round(size, 2), "kW")
     print("July production:", round(production[6]), "kWh")
     print("savings:", round(yearly_savings(curve, production)), "EGP/year")
+
+    assert payback_years(100, [40, 40, 40]) == 2.5
+    assert payback_years(100, [10, 10]) is None
+    assert payback_years(100, [40, 40, -50, 40, 40]) == 4.75
+
+    options = size_options(curve, irradiance, 100)
+    best = recommended_option(options)
+    print()
+    print("  kW     cost  saves/yr  payback  25-yr profit")
+    for option in options:
+        payback = option["payback_years"]
+        payback_text = f"{payback:5.1f} yr" if payback else "  never"
+        marker = "  <- recommended" if option is best else ""
+        print(f"{option['kw']:4.1f} {option['cost']:8,.0f} "
+              f"{option['first_year_savings']:9,.0f}  {payback_text} "
+              f"{option['lifetime_profit']:13,.0f}{marker}")
 
 
 if __name__ == "__main__":
