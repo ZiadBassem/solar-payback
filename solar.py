@@ -1,16 +1,27 @@
-import requests
+"""Solar payback engine for Egyptian households.
+
+Everything that isn't web lives here: sunlight data, production, the
+Egyptian tariff, consumption estimates, sizing and savings.
+app.py imports from this file; it contains no Flask code.
+"""
+
 import math
 
+import requests
+
+
+# ---------------------------------------------------------------------------
 # Egyptian household electricity tariff, effective August 2026 bills.
 # Derived from EgyptERA's Aug 2024 schedule + the official 12% increase
 # (tier 1 unchanged); confirmed against Vetogate, Sinai News, Youm7, Masrawy.
 # Prices in EGP per kWh. Constants prepared with help from Claude.
+# ---------------------------------------------------------------------------
 
 # Segment 1: total consumption 0–100 kWh
 TIER_1_PRICE = 0.68      # first 50 kWh
 TIER_2_PRICE = 0.8736    # 51–100 kWh
 
-# Segment 2: total consumption 101–650 kWh (lower tiers no longer apply)
+# Segment 2: total consumption 101–650 kWh (tiers 1 and 2 no longer apply)
 TIER_3_PRICE = 1.064     # first 200 kWh
 TIER_4_PRICE = 1.736     # 201–350 kWh
 TIER_5_PRICE = 2.184     # 351–650 kWh
@@ -22,7 +33,8 @@ TIER_6_PRICE = 2.352
 TIER_7_PRICE = 2.89
 
 # Customer service fee (EGP per month), chosen by the band the TOTAL falls in.
-# Each pair: (upper limit of the band in kWh, fee).
+# Each pair: (upper limit of the band in kWh, fee). The seven bands are the
+# seven tariff tiers.
 SERVICE_FEES = [
     (50, 3),
     (100, 6),
@@ -33,18 +45,35 @@ SERVICE_FEES = [
     (float("inf"), 100),
 ]
 
-# Constant Assumptions for Solar Power Calculation
-USABLE_ROOF_FRACTION = 0.40   # flat roofs: tanks, dishes, access
-PANEL_EFFICIENCY = 0.20       # typical commercial modules
-PERFORMANCE_RATIO = 0.78      # heat and dust losses in Cairo
-DAYS_IN_MONTH = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
+# Upper limit for bill_to_kwh's search. Far above any household's month,
+# and keeps a mistyped huge bill from looping forever.
+MAX_MONTHLY_KWH = 10_000
 
+
+# ---------------------------------------------------------------------------
+# Solar model assumptions
+# ---------------------------------------------------------------------------
+
+USABLE_ROOF_FRACTION = 0.40   # flat roofs: tanks, dishes, access, row spacing
+PANEL_EFFICIENCY = 0.20       # typical commercial modules (0.2 kW per m² of panel)
+PERFORMANCE_RATIO = 0.78      # heat, dust, wiring and inverter losses in Cairo
+
+DAYS_IN_MONTH = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
 MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN",
           "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"]
 
-# Extract paramter data from NASA for SOLAR information
+NASA_URL = "https://power.larc.nasa.gov/api/temporal/climatology/point"
+NASA_FILL_VALUE = -999        # NASA's code for "no data"
+
+
+# ---------------------------------------------------------------------------
+# Sunlight
+# ---------------------------------------------------------------------------
+
+# Request pattern and month extraction
 def get_monthly_irradiance(lat, lon):
-    url = "https://power.larc.nasa.gov/api/temporal/climatology/point"
+    """Return 12 long-term monthly averages (Jan–Dec) of daily solar energy
+    on a horizontal surface, in kWh/m²/day, from NASA POWER climatology."""
     params = {
         "parameters": "ALLSKY_SFC_SW_DWN",
         "community": "RE",
@@ -52,33 +81,67 @@ def get_monthly_irradiance(lat, lon):
         "longitude": lon,
         "format": "JSON",
     }
-    response = requests.get(url, params=params)
+    response = requests.get(NASA_URL, params=params, timeout=30)
     response.raise_for_status()
     data = response.json()
-    # Extract the monthly solar energy hitting ground
+
     values = data["properties"]["parameter"]["ALLSKY_SFC_SW_DWN"]
     monthly = []
     for month in MONTHS:
-        monthly.append(values[month])
+        value = values[month]
+        if value == NASA_FILL_VALUE:
+            raise ValueError(f"NASA has no solar data for {month} at ({lat}, {lon})")
+        monthly.append(value)
     return monthly
-# Transform Solar Power to Electricity for Calculation
-def monthly_production(irradiance, roof_area):
-    """Return kWh produced in each of the 12 months."""
-    production = []
+
+
+# ---------------------------------------------------------------------------
+# Production
+# ---------------------------------------------------------------------------
+
+# Production model with help from Claude
+def production_per_kw(irradiance):
+    """kWh produced by 1 kW of panels in each of the 12 months.
+
+    NASA's kWh/m²/day equals peak sun hours, and panels are rated at
+    1000 W/m², so 1 kW of panels makes sun × days × losses kWh a month.
+    """
+    per_kw = []
     for sun, days in zip(irradiance, DAYS_IN_MONTH):
-        kwh = (sun * days * roof_area * USABLE_ROOF_FRACTION
-               * PANEL_EFFICIENCY * PERFORMANCE_RATIO)
-        production.append(kwh)
+        per_kw.append(sun * days * PERFORMANCE_RATIO)
+    return per_kw
+
+
+def monthly_production(irradiance, kw):
+    """kWh produced in each of the 12 months by a system of `kw` kilowatts."""
+    production = []
+    for kwh_per_kw in production_per_kw(irradiance):
+        production.append(kwh_per_kw * kw)
     return production
 
-# Using The EGP Tariff System, Calculate Fee first
+
+def roof_capacity_kw(roof_area):
+    """Maximum kW of panels a roof of `roof_area` m² can hold."""
+    return roof_area * USABLE_ROOF_FRACTION * PANEL_EFFICIENCY
+
+
+# ---------------------------------------------------------------------------
+# Tariff
+# ---------------------------------------------------------------------------
+
 def service_fee(kwh):
+    """Monthly customer service fee in EGP for a month's total consumption."""
     for limit, fee in SERVICE_FEES:
         if kwh <= limit:
             return fee
-# Bill calculation adapted with help from Claude
+
+
+# Bill calculation
 def monthly_bill(kwh):
-    """Return the monthly bill in EGP for a given consumption in kWh."""
+    """Monthly bill in EGP for a given consumption in kWh."""
+    if kwh < 0:
+        raise ValueError("consumption cannot be negative")
+
     if kwh <= 50:
         energy = kwh * TIER_1_PRICE
     elif kwh <= 100:
@@ -95,12 +158,25 @@ def monthly_bill(kwh):
     else:
         energy = kwh * TIER_7_PRICE
     return energy + service_fee(kwh)
-# reverse from EGP to Kwh
+
+
+# Reverse search
 def bill_to_kwh(bill):
+    """Largest whole kWh whose bill does not exceed `bill` EGP.
+
+    Anything above that (late fees, arrears, estimated readings, typos)
+    is treated as not electricity, which keeps the estimate conservative.
+    """
     kwh = 0
-    while monthly_bill(kwh + 1) <= bill:
+    while kwh < MAX_MONTHLY_KWH and monthly_bill(kwh + 1) <= bill:
         kwh += 1
     return kwh
+
+
+# ---------------------------------------------------------------------------
+# Consumption
+# ---------------------------------------------------------------------------
+
 # Seasonal consumption curve with help from Claude
 def monthly_consumption(summer_kwh, winter_kwh):
     """Estimate 12 months of consumption (Jan–Dec) from a summer and a winter reading.
@@ -116,7 +192,60 @@ def monthly_consumption(summer_kwh, winter_kwh):
     return consumption
 
 
-if __name__ == "__main__":
+# ---------------------------------------------------------------------------
+# Sizing and savings
+# ---------------------------------------------------------------------------
+
+# Sizing and savings with help from Claude
+def no_excess_size_kw(consumption, irradiance, roof_area):
+    """Largest system that never produces more than the household uses in
+    any month, capped by the roof. A lower bound for the size search."""
+    limits = []
+    for use, made in zip(consumption, production_per_kw(irradiance)):
+        limits.append(use / made)
+    return min(min(limits), roof_capacity_kw(roof_area))
+
+
+def yearly_savings(consumption, production):
+    """EGP saved over a year: bills without solar minus bills with solar.
+
+    Production above a month's consumption earns nothing (no net metering in v1).
+    """
+    total = 0
+    for use, made in zip(consumption, production):
+        grid_use = max(0, use - made)
+        total += monthly_bill(use) - monthly_bill(grid_use)
+    return total
+
+
+# ---------------------------------------------------------------------------
+# Self-test: python solar.py
+# ---------------------------------------------------------------------------
+
+def _run_tests(irradiance):
+    """Check the tariff against hand calculations, then run Cairo end to end."""
+    expected_bills = {80: 66.21, 400: 632.40, 650: 1178.40, 651: 1591.15, 700: 1706.40}
+    for kwh, bill in expected_bills.items():
+        assert round(monthly_bill(kwh), 2) == bill, (kwh, monthly_bill(kwh))
+
+    expected_kwh = {632.40: 400, 1178.40: 650, 1300: 650, 90: 100, 1: 0}
+    for bill, kwh in expected_kwh.items():
+        assert bill_to_kwh(bill) == kwh, (bill, bill_to_kwh(bill))
+
+    for kwh in range(2001):
+        assert bill_to_kwh(monthly_bill(kwh)) == kwh, kwh
+
     curve = monthly_consumption(600, 200)
-    for name, kwh in zip(MONTHS, curve):
-        print(name, round(kwh))
+    assert round(curve[0]) == 200 and round(curve[3]) == 300 and round(curve[6]) == 600
+
+    print("all tariff and curve tests passed")
+
+    size = no_excess_size_kw(curve, irradiance, 100)
+    production = monthly_production(irradiance, size)
+    print("no-excess size:", round(size, 2), "kW")
+    print("July production:", round(production[6]), "kWh")
+    print("savings:", round(yearly_savings(curve, production)), "EGP/year")
+
+
+if __name__ == "__main__":
+    _run_tests(get_monthly_irradiance(30.04, 31.24))
